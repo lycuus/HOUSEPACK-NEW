@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi 3D Packaging - HousePack.Id</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="packaging-3d.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="/images/LOGO.jpeg" type="image/jpeg">
+
+    <!-- Import Map untuk Three.js (WebGL 3D Engine berbasis HTML/JS murni) -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body class="viewer-page">
+
+    <!-- Header konsisten dengan index.html (Floating Curved Green Glass) -->
+    <header class="header viewer-header">
+        <div class="container">
+            <nav class="navbar">
+                <a href="index.html" class="logo">
+                    <img src="/images/LOGO.jpeg" alt="HousePack Logo" class="logo-image">
+                    <div class="logo-wrapper">
+                        <span class="logo-text">HousePack.Id</span>
+                        <small class="logo-subtext">3D Packaging Studio</small>
+                    </div>
+                </a>
+                <ul class="nav-menu">
+                    <li class="nav-item"><a href="index.html#home" class="nav-link">Beranda</a></li>
+                    <li class="nav-item"><a href="index.html#products" class="nav-link">Produk</a></li>
+                    <li class="nav-item"><a href="3d-packaging.html" class="nav-link active">Studio 3D</a></li>
+                    <li class="nav-item"><a href="index.html#contact" class="nav-link">Kontak</a></li>
+                </ul>
+                <a id="waConsultBtn" href="#" target="_blank" rel="noopener" class="nav-cta-pill">
+                    <i class="fa-brands fa-whatsapp"></i>
+                    <span>Pesan Model</span>
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main 3D Studio Layout (Mengikuti referensi UI Inkoria) -->
+    <main class="studio-wrapper">
+        <div class="studio-card">
+            <!-- KIRI: Viewport 3D + Controls -->
+            <section class="viewport-pane" aria-label="Viewport 3D Packaging">
+                <div class="viewport-top-bar">
+                    <div class="pill-hint">
+                        <i class="fas fa-cube"></i>
+                        <span>3D · seret untuk memutar, scroll untuk zoom</span>
+                    </div>
+                    <div class="viewport-actions">
+                        <button type="button" id="toggleWireBtn" class="pill-btn" title="Tampilkan garis lipatan">
+                            <i class="fas fa-border-all"></i> Garis Lipatan
+                        </button>
+                        <button type="button" id="resetCamBtn" class="pill-btn" title="Reset sudut kamera">
+                            <i class="fas fa-crosshairs"></i> Reset
+                        </button>
+                        <button type="button" id="autoFoldBtn" class="pill-btn primary">
+                            <i class="fas fa-rotate"></i> <span>Lipat otomatis</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Container Three.js Canvas -->
+                <div id="canvas3dContainer" class="canvas-container">
+                    <div id="loaderOverlay" class="loader-overlay">
+                        <div class="spinner"></div>
+                        <p>Memuat engine 3D Three.js...</p>
+                    </div>
+                </div>
+
+                <!-- Slider Jaring-jaring -> Jadi -->
+                <div class="fold-slider-bar">
+                    <span class="fold-label">Jaring-jaring</span>
+                    <input
+                        type="range"
+                        id="foldSlider"
+                        min="0"
+                        max="100"
+                        value="35"
+                        aria-label="Persentase lipatan kardus"
+                    >
+                    <span class="fold-label">Jadi</span>
+                    <span id="foldPercentBadge" class="fold-percent">35%</span>
+                </div>
+
+                <!-- Info Model Aktif di bawah viewport -->
+                <div class="viewport-footer">
+                    <div>
+                        <h1 id="activeModelTitle" class="active-model-title">Mailer Box</h1>
+                        <p id="activeModelDesc" class="active-model-desc">
+                            Box pengiriman e-commerce dengan pengunci depan dan penutup lipat.
+                        </p>
+                    </div>
+                    <div class="active-model-meta">
+                        <span id="activeModelTag" class="meta-tag">Tanpa lem</span>
+                        <span id="activeDimensionsTag" class="meta-tag dims">25 × 20 × 8 cm</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- KANAN: Pilihan Template Box & Kustomisasi -->
+            <aside class="sidebar-pane" aria-label="Panel Pilihan Model dan Ukuran">
+                <div class="sidebar-tabs" role="tablist">
+                    <button type="button" class="tab-btn active" data-tab="models" role="tab" aria-selected="true">
+                        <i class="fas fa-shapes"></i> Model Box
+                    </button>
+                    <button type="button" class="tab-btn" data-tab="customize" role="tab" aria-selected="false">
+                        <i class="fas fa-sliders"></i> Ukuran & Bahan
+                    </button>
+                </div>
+
+                <!-- Tab 1: Daftar Template Box -->
+                <div id="tab-models" class="tab-content active">
+                    <p class="panel-helper">Pilih bentuk struktur packaging untuk melihat jaring-jaring (dieline) dan simulasi lipat 3D-nya:</p>
+                    <div id="modelGrid" class="model-grid">
+                        <!-- Diisi otomatis oleh packaging-3d.js -->
+                    </div>
+                </div>
+
+                <!-- Tab 2: Ukuran, Bahan & Upload Logo -->
+                <div id="tab-customize" class="tab-content">
+                    <div class="control-group">
+                        <label class="control-heading">Dimensi Box (cm)</label>
+                        <div class="dim-inputs">
+                            <div class="dim-field">
+                                <span>Panjang (P)</span>
+                                <input type="number" id="inputLength" min="8" max="60" step="1" value="25">
+                            </div>
+                            <div class="dim-field">
+                                <span>Lebar (L)</span>
+                                <input type="number" id="inputWidth" min="8" max="60" step="1" value="20">
+                            </div>
+                            <div class="dim-field">
+                                <span>Tinggi (T)</span>
+                                <input type="number" id="inputHeight" min="3" max="40" step="1" value="8">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label class="control-heading">Material / Warna Karton</label>
+                        <div class="material-swatches" id="materialSwatches">
+                            <button type="button" class="swatch-btn active" data-mat="kraft">
+                                <span class="swatch-dot" style="background:#c49a6c;"></span>
+                                Kraft Coklat
+                            </button>
+                            <button type="button" class="swatch-btn" data-mat="ivory">
+                                <span class="swatch-dot" style="background:#f4f1ea;"></span>
+                                Ivory Putih
+                            </button>
+                            <button type="button" class="swatch-btn" data-mat="blueprint">
+                                <span class="swatch-dot" style="background:#749df6;"></span>
+                                Blueprint
+                            </button>
+                            <button type="button" class="swatch-btn" data-mat="black">
+                                <span class="swatch-dot" style="background:#2b2d30;"></span>
+                                Hitam Doff
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label class="control-heading" for="logoUploadInput">Tempel Logo / Desain di Tutup Atas</label>
+                        <div class="upload-box">
+                            <input type="file" id="logoUploadInput" accept="image/*">
+                            <button type="button" id="clearLogoBtn" class="btn-clear-logo" hidden>
+                                <i class="fas fa-times"></i> Hapus Logo
+                            </button>
+                        </div>
+                        <small class="hint-text">Format PNG/JPG. Logo akan tampil langsung pada permukaan 3D box.</small>
+                    </div>
+
+                    <div class="control-group spec-summary">
+                        <div class="spec-row">
+                            <span>Estimasi Bentangan Bahan:</span>
+                            <strong id="flatAreaValue">-</strong>
+                        </div>
+                        <div class="spec-row">
+                            <span>Rekomendasi Bahan:</span>
+                            <strong id="recommendedFlute">E-Flute / Kraft 310gsm</strong>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <!-- Mobile Floating Green Glass Dock -->
+    <nav class="mobile-glass-dock" aria-label="Navigasi Mobile">
+        <a href="index.html#home" class="mobile-dock-item" aria-label="Beranda">
+            <i class="fas fa-house"></i>
+            <span>Beranda</span>
+        </a>
+        <a href="index.html#products" class="mobile-dock-item" aria-label="Produk">
+            <i class="fas fa-box-open"></i>
+            <span>Produk</span>
+        </a>
+        <a href="3d-packaging.html" class="mobile-dock-item active" aria-label="Simulasi 3D">
+            <i class="fas fa-cube"></i>
+            <span>3D Box</span>
+        </a>
+        <a href="index.html#services" class="mobile-dock-item" aria-label="Testimoni">
+            <i class="fas fa-comment-dots"></i>
+            <span>Testimoni</span>
+        </a>
+        <a href="index.html#contact" class="mobile-dock-item" aria-label="Kontak">
+            <i class="fas fa-paper-plane"></i>
+            <span>Kontak</span>
+        </a>
+    </nav>
+
+    <script>
+        if (window.location.protocol === 'file:') {
+            const loader = document.getElementById('loaderOverlay');
+            if (loader) {
+                loader.innerHTML = '<p><strong>Buka lewat Live Server / Live Preview</strong><br>Browser memblokir modul 3D jika dibuka langsung via <code>file://</code>. Gunakan VS Code Live Preview atau server lokal.</p>';
+            }
+        }
+    </script>
+    <script type="module" src="packaging-3d.js"></script>
+</body>
+</html>
